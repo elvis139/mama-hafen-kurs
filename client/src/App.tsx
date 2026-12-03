@@ -16,6 +16,8 @@ import Kursinhalt from "./pages/Kursinhalt";
 import Faq from "./pages/Faq";
 import Bewertungen from "./pages/Bewertungen";
 import Tipps from "./pages/Tipps";
+import Datenschutz from "./pages/Datenschutz";
+import Impressum from "./pages/Impressum";
 import CookieBanner from "./components/CookieBanner";
 import LandingPageLP from "./pages/LandingPageLP";
 
@@ -36,6 +38,8 @@ function Router() {
       <Route path={"/faq"} component={Faq} />
       <Route path={"/bewertungen"} component={Bewertungen} />
       <Route path={"/tipps"} component={Tipps} />
+      <Route path={"/datenschutz"} component={Datenschutz} />
+      <Route path={"/impressum"} component={Impressum} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

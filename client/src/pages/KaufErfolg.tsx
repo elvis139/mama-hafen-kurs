@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import LegalLinks from "@/components/LegalLinks";
 import { trpc } from "@/lib/trpc";
 
 export default function KaufErfolg() {
@@ -300,6 +301,9 @@ export default function KaufErfolg() {
           </a>
         </p>
       </div>
+
+      {/* Footer */}
+      <LegalLinks style={{ marginTop: "2rem", position: "relative" }} />
     </div>
   );
 }

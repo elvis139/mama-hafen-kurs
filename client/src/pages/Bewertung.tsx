@@ -3,11 +3,12 @@
  * Seite: /bewertung
  * Kursteilnehmerinnen können hier ihre Erfahrung teilen.
  * Öffentliche Felder → erscheinen nach Freigabe auf der Landingpage.
- * Privates Feld (missingText) → nur für Darleen sichtbar.
+ * Privates Feld (missingText) → wird nie veröffentlicht, nur intern sichtbar.
  */
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import LegalLinks from "@/components/LegalLinks";
 
 // Sternebewertung-Komponente
 function StarRating({
@@ -188,6 +189,7 @@ export default function Bewertung() {
           background: "var(--cream)",
           fontFamily: "'DM Sans', sans-serif",
           display: "flex",
+          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           padding: "2rem 1rem",
@@ -255,6 +257,7 @@ export default function Bewertung() {
             Zurück zur Startseite
           </a>
         </div>
+        <LegalLinks style={{ marginTop: "1.5rem" }} />
       </div>
     );
   }
@@ -411,8 +414,8 @@ export default function Bewertung() {
                 fontStyle: "italic",
               }}
             >
-              Die folgende Frage ist nur für Darleen sichtbar – sie erscheint
-              nicht auf der Website.
+              Die folgende Frage wird nie veröffentlicht – deine Antwort lesen
+              nur Darleen und DARVISmedia.
             </p>
           </div>
 
@@ -441,7 +444,7 @@ export default function Bewertung() {
           {/* E-Mail */}
           <Field
             label="Deine E-Mail-Adresse"
-            hint="Wird nicht veröffentlicht – nur zur Verifizierung."
+            hint="Wird nicht veröffentlicht – nur für Rückfragen zu deiner Bewertung."
             value={email}
             onChange={setEmail}
             required
@@ -477,11 +480,41 @@ export default function Bewertung() {
                   lineHeight: 1.6,
                 }}
               >
-                Ich bin damit einverstanden, dass meine Bewertung (ohne E-Mail)
-                auf der Mama-Hafen-Website veröffentlicht werden darf.{" "}
+                Ich bin einverstanden, dass meine Bewertung nach Prüfung auf der
+                Mama-Hafen-Website veröffentlicht wird – mit diesen Angaben:
+                Sternebewertung, Alter meines Kindes, meine Texte zu vorher und
+                nachher, das hilfreichste Modul, meine Empfehlung und mein Name
+                (Vorname + Anfangsbuchstabe).{" "}
                 <span style={{ color: "var(--coral)" }}>*</span>
               </span>
             </label>
+            <div
+              style={{
+                fontSize: "0.78rem",
+                color: "var(--muted-foreground)",
+                lineHeight: 1.6,
+                margin: "0.75rem 0 0 calc(18px + 0.75rem)",
+              }}
+            >
+              <p style={{ margin: "0 0 0.4rem" }}>
+                Deine E-Mail-Adresse und deine Antwort auf „Was hat dir gefehlt?“
+                werden nie veröffentlicht. Du kannst deine Einwilligung jederzeit
+                per Mail an{" "}
+                <a href="mailto:info@darvismedia.de" style={{ color: "var(--teal)" }}>
+                  info@darvismedia.de
+                </a>{" "}
+                widerrufen – dann nehmen wir deine Bewertung von der Website. Mehr
+                in der{" "}
+                <a href="/datenschutz" target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)" }}>
+                  Datenschutzerklärung
+                </a>
+                .
+              </p>
+              <p style={{ margin: 0 }}>
+                Bitte nenne in deinen Texten keine vollen Namen deiner Kinder und
+                keine Gesundheitsangaben.
+              </p>
+            </div>
           </div>
 
           {/* Fehler */}
@@ -533,6 +566,8 @@ export default function Bewertung() {
             Deine Bewertung wird vor der Veröffentlichung geprüft.
           </p>
         </form>
+
+        <LegalLinks style={{ marginTop: "2rem" }} />
       </div>
     </div>
   );

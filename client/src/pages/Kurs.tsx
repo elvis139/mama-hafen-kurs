@@ -10,6 +10,7 @@
 import { trpc } from "@/lib/trpc";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
+import LegalLinks from "@/components/LegalLinks";
 
 // Fortschritts-Schlüssel im localStorage (pro E-Mail-Adresse)
 const getProgressKey = (email: string) => `mama_hafen_progress_${email}`;
@@ -310,6 +311,15 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
               <span style={{ fontSize: "0.78rem", color: "#ef4444", flex: 1, textAlign: "right" }}>{errorMsg}</span>
             )}
           </div>
+          <p style={{ fontSize: "0.75rem", color: "var(--muted-foreground)", lineHeight: 1.55, margin: "0.6rem 0 0" }}>
+            Deine Frage lesen Darleen und DARVISmedia. Ausgewählte Fragen beantwortet Darleen
+            im Community-Video – ohne deinen Namen und ohne deine E-Mail-Adresse. Bitte schreib keine
+            Namen von Kindern und keine Gesundheitsdetails hinein. Mehr in der{" "}
+            <a href="/datenschutz" target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", textDecoration: "underline" }}>
+              Datenschutzerklärung
+            </a>
+            .
+          </p>
           <button
             type="submit"
             disabled={submitQuestion.isPending || !question.trim()}
@@ -845,6 +855,7 @@ export default function Kurs() {
               info@darvismedia.de
             </a>
           </p>
+          <LegalLinks tone="dark" style={{ marginTop: "0.6rem" }} />
         </div>
       </footer>
 
