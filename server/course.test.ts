@@ -14,7 +14,14 @@ vi.mock("./db", () => ({
   updateCourseAccessSession: vi.fn(),
 }));
 
+// E-Mail-Versand mocken (kein echter Versand im Test)
+vi.mock("./email", () => ({
+  sendEmail: vi.fn(),
+  sendWelcomeEmail: vi.fn(),
+}));
+
 import * as db from "./db";
+import * as email from "./email";
 import { courseRouter } from "./routers/course";
 import { TRPCError } from "@trpc/server";
 
@@ -27,16 +34,55 @@ describe("course.requestAccess", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(db.upsertCourseAccess).mockResolvedValue(undefined);
+    vi.mocked(email.sendEmail).mockResolvedValue(undefined);
+    // Käuferin mit aktivem Zugang
+    vi.mocked(db.getCourseAccessByEmail).mockResolvedValue({ email: "test@example.com", isActive: true } as any);
   });
 
-  it("gibt ein testModeToken zurück bei gültiger E-Mail", async () => {
+  it("gibt das Token NICHT zurück, sondern schickt es per Mail", async () => {
     const caller = createCaller();
     const result = await caller.requestAccess({ email: "test@example.com" });
 
     expect(result.success).toBe(true);
-    expect(result.testModeToken).toBeDefined();
-    expect(typeof result.testModeToken).toBe("string");
-    expect(result.testModeToken!.length).toBeGreaterThan(10);
+    expect(JSON.stringify(result)).not.toMatch(/token/i);
+    const saved = vi.mocked(db.upsertCourseAccess).mock.calls[0][0] as any;
+    expect(typeof saved.magicToken).toBe("string");
+    expect(saved.magicToken.length).toBeGreaterThan(10);
+    expect(JSON.stringify(result)).not.toContain(saved.magicToken);
+
+    expect(email.sendEmail).toHaveBeenCalledTimes(1);
+    const mail = vi.mocked(email.sendEmail).mock.calls[0][0];
+    expect(mail.to).toBe("test@example.com");
+    expect(mail.html).toContain(`https://mamahafen.manus.space/kurs/login?token=${saved.magicToken}`);
+  });
+
+  it("Admin-Adresse: Link geht an das Admin-Postfach, nichts kommt in der Antwort zurück", async () => {
+    const caller = createCaller();
+    const result = await caller.requestAccess({ email: "elvis@darvismedia.de" });
+
+    expect(JSON.stringify(result)).not.toMatch(/token/i);
+    expect(vi.mocked(email.sendEmail).mock.calls[0][0].to).toBe("elvis@darvismedia.de");
+  });
+
+  it("der Link zeigt immer auf die feste Adresse, egal was die Anfrage als Origin schickt", async () => {
+    const caller = courseRouter.createCaller({ req: { headers: { origin: "https://boese.example", host: "boese.example" } } } as any);
+    await caller.requestAccess({ email: "test@example.com" });
+    const mail = vi.mocked(email.sendEmail).mock.calls[0][0];
+    expect(mail.html).not.toContain("boese.example");
+    expect(mail.text).toContain("https://mamahafen.manus.space/kurs/login?token=");
+  });
+
+  it("ohne Kurszugang: FORBIDDEN und keine Mail", async () => {
+    vi.mocked(db.getCourseAccessByEmail).mockResolvedValue(undefined);
+    const caller = createCaller();
+    await expect(caller.requestAccess({ email: "fremd@example.com" })).rejects.toThrow(TRPCError);
+    expect(email.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("Mailversand schlägt fehl: Fehler statt stiller Erfolgsmeldung", async () => {
+    vi.mocked(email.sendEmail).mockRejectedValue(new Error("SMTP down"));
+    const caller = createCaller();
+    await expect(caller.requestAccess({ email: "test@example.com" })).rejects.toThrow(/Login-Mail/);
   });
 
   it("normalisiert die E-Mail-Adresse (Kleinbuchstaben)", async () => {

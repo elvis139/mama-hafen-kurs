@@ -23,6 +23,7 @@ import {
 } from "../db";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { ENV } from "../_core/env";
+import { sendEmail } from "../email";
 
 const MAGIC_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 Minuten
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 Tage
@@ -30,9 +31,32 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 Tage
 // Admin-E-Mail (Owner)
 const ADMIN_EMAIL = "elvis@darvismedia.de";
 
+// Feste Adresse für den Login-Link. Nie aus der Anfrage (Origin/Host) übernehmen,
+// sonst könnte jemand Login-Links auf eine fremde Seite umleiten.
+const LOGIN_BASE_URL = "https://mamahafen.manus.space";
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+async function sendLoginEmail(to: string, magicToken: string) {
+  const link = `${LOGIN_BASE_URL}/kurs/login?token=${encodeURIComponent(magicToken)}`;
+  await sendEmail({
+    to,
+    subject: "Dein Login-Link für den Mama-Hafen",
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#2d2d2d">
+  <h2 style="color:#2a7f7f">Anmelden im Mama-Hafen</h2>
+  <p>Tippe auf den Button, um dich anzumelden. Der Link ist 15 Minuten gültig und funktioniert nur einmal.</p>
+  <p><a href="${escapeHtml(link)}" style="display:inline-block;background:#2a7f7f;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Jetzt anmelden</a></p>
+  <p style="font-size:13px;color:#777">Wenn du das nicht warst, kannst du diese Mail ignorieren.</p>
+</div>`,
+    text: `Anmelden im Mama-Hafen\n\nÖffne diesen Link, um dich anzumelden (15 Minuten gültig, nur einmal nutzbar):\n${link}\n\nWenn du das nicht warst, kannst du diese Mail ignorieren.`,
+  });
+}
+
 export const courseRouter = router({
   /**
-   * Zugang anfordern: E-Mail eingeben → Magic-Token erhalten
+   * Zugang anfordern: E-Mail eingeben → Login-Link per E-Mail
    * Nur für Käufer (isActive=true) oder Admin
    */
   requestAccess: publicProcedure
@@ -66,10 +90,21 @@ export const courseRouter = router({
         isActive: true,
       });
 
+      // Den Schlüssel nur per Mail verschicken, nie an den Browser zurückgeben:
+      // Sonst kommt jeder, der eine Käufer- oder die Admin-Adresse kennt, in das Konto.
+      try {
+        await sendLoginEmail(normalizedEmail, magicToken);
+      } catch (err) {
+        console.error("[course.requestAccess] Login-Mail konnte nicht gesendet werden", err);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Die Login-Mail konnte gerade nicht gesendet werden. Bitte versuche es in ein paar Minuten noch einmal.",
+        });
+      }
+
       return {
         success: true,
-        testModeToken: magicToken,
-        message: "Zugang gewährt.",
+        message: "Wir haben dir einen Login-Link geschickt.",
       };
     }),
 
