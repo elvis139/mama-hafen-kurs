@@ -4,8 +4,7 @@
 
 import { Box, H2, LegalPageLayout, P } from "@/components/LegalPageLayout";
 
-// PRÜFEN: USt-IdNr. von Elvis eintragen (Format "DE123456789"). Solange leer, wird die Zeile nicht angezeigt.
-const UST_ID = "";
+const UST_ID = "DE335448869";
 
 export default function Impressum() {
   return (

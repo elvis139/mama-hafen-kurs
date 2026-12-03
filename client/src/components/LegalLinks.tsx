@@ -1,5 +1,7 @@
 /**
- * Rechtliche Links für den Seitenfuß: Impressum, Datenschutz, Cookie-Einstellungen.
+ * Rechtliche Links für den Seitenfuß: Impressum, Datenschutz, AGB, Cookie-Einstellungen.
+ *
+ * Die AGB liegen auf darvismedia.de (Vorgabe von Elvis).
  *
  * „Cookie-Einstellungen“ öffnet den Cookie-Banner erneut. Der Banner lauscht auf das
  * Fenster-Ereignis "mamahafen:open-cookie-settings" – hier wird bewusst nichts
@@ -52,6 +54,9 @@ export default function LegalLinks({ tone = "light", style, className }: LegalLi
       <Link href="/datenschutz" style={itemStyle}>
         Datenschutz
       </Link>
+      <a href="https://darvismedia.de/agb" target="_blank" rel="noopener noreferrer" style={itemStyle}>
+        AGB
+      </a>
       <button
         type="button"
         onClick={openCookieSettings}
