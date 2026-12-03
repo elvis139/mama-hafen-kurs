@@ -1,34 +1,37 @@
 import { useState, useEffect } from "react";
+import {
+  clearTrackingCookies,
+  getConsentStatus,
+  loadTracking,
+  setConsent,
+  OPEN_SETTINGS_EVENT,
+} from "@/lib/consent";
 
-const COOKIE_KEY = "mama_hafen_cookie_consent";
-
-export type ConsentStatus = "accepted" | "declined" | null;
-
-export function getConsentStatus(): ConsentStatus {
-  try {
-    return (localStorage.getItem(COOKIE_KEY) as ConsentStatus) ?? null;
-  } catch {
-    return null;
-  }
-}
+export { getConsentStatus } from "@/lib/consent";
+export type { ConsentStatus } from "@/lib/consent";
 
 export default function CookieBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const status = getConsentStatus();
-    if (status === null) {
-      setVisible(true);
-    }
+    if (status === "accepted") loadTracking();
+    // Nach Widerruf: Reste entfernen, die Dienste kurz vor dem Neuladen noch geschrieben haben.
+    if (status === "declined") clearTrackingCookies();
+    if (status === null) setVisible(true);
+
+    const open = () => setVisible(true);
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, []);
 
   const accept = () => {
-    localStorage.setItem(COOKIE_KEY, "accepted");
+    setConsent("accepted");
     setVisible(false);
   };
 
   const decline = () => {
-    localStorage.setItem(COOKIE_KEY, "declined");
+    setConsent("declined");
     setVisible(false);
   };
 
@@ -60,15 +63,24 @@ export default function CookieBanner() {
             color: "#374151",
           }}
         >
-          🍪 Diese Website verwendet Cookies, um dir das beste Erlebnis zu bieten. Mehr
-          dazu in unserer{" "}
+          🍪 Dürfen wir Statistik- und Marketing-Dienste nutzen (Google Analytics,
+          Google Ads, Meta-Pixel, Umami)? Sie helfen uns, die Seite und unsere Anzeigen
+          zu verbessern, und setzen dafür Cookies. Daten können dabei auch in die USA
+          übertragen werden. Ohne deine Zustimmung laden wir sie nicht. Du kannst deine
+          Wahl jederzeit über „Cookie-Einstellungen“ im Seitenfuß ändern. Mehr in der{" "}
           <a
             href="/datenschutz"
             style={{ color: "#0d7a6e", textDecoration: "underline" }}
           >
             Datenschutzerklärung
+          </a>{" "}
+          ·{" "}
+          <a
+            href="/impressum"
+            style={{ color: "#0d7a6e", textDecoration: "underline" }}
+          >
+            Impressum
           </a>
-          .
         </p>
         <div
           style={{
@@ -97,12 +109,12 @@ export default function CookieBanner() {
           <button
             onClick={decline}
             style={{
-              background: "transparent",
-              color: "#6b7280",
-              border: "1.5px solid #d1d5db",
+              background: "white",
+              color: "#0d7a6e",
+              border: "2px solid #0d7a6e",
               borderRadius: 8,
-              padding: "0.55rem 1.2rem",
-              fontWeight: 600,
+              padding: "0.45rem 1.3rem",
+              fontWeight: 700,
               fontSize: "0.88rem",
               cursor: "pointer",
               fontFamily: "'DM Sans', sans-serif",

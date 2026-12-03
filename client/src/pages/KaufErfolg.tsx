@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import LegalLinks from "@/components/LegalLinks";
 import { trpc } from "@/lib/trpc";
 
 export default function KaufErfolg() {
@@ -293,13 +294,16 @@ export default function KaufErfolg() {
         >
           Fragen? Schreib uns an{" "}
           <a
-            href="mailto:hallo@mama-hafen.de"
+            href="mailto:info@darvismedia.de"
             style={{ color: "var(--teal)", textDecoration: "none" }}
           >
-            hallo@mama-hafen.de
+            info@darvismedia.de
           </a>
         </p>
       </div>
+
+      {/* Footer */}
+      <LegalLinks style={{ marginTop: "2rem", position: "relative" }} />
     </div>
   );
 }

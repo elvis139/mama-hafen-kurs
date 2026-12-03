@@ -5,15 +5,27 @@
  */
 
 import type { Express, Request, Response } from "express";
+import { timingSafeEqual } from "node:crypto";
 import { getDb } from "./db";
-import { reviewFollowUps } from "../drizzle/schema";
-import { isNull, lte, and } from "drizzle-orm";
+import { communityQuestions, reviewFollowUps, videoEvents } from "../drizzle/schema";
+import { isNull, lte, and, eq, lt } from "drizzle-orm";
 import { sendEmail } from "./email";
+import {
+  SITE_URL,
+  buildReviewOptOutUrl,
+  verifyOptOutSignature,
+  legalMailFooterHtml,
+  legalMailFooterText,
+} from "./legal";
 
-const REVIEW_URL = "https://mamahafen.manus.space/bewertung";
+const REVIEW_URL = `${SITE_URL}/bewertung`;
 const FROM_NAME = "Mamaleen – Mama-Hafen";
 
-function buildFollowUpEmail(reviewUrl: string): string {
+/** Aufbewahrungsfristen (mit Elvis abgestimmt, siehe Datenschutzerklärung). */
+const VIDEO_EVENT_RETENTION_DAYS = 365;
+const COMMUNITY_QUESTION_RETENTION_DAYS = 365;
+
+function buildFollowUpEmail(reviewUrl: string, optOutUrl: string): string {
   return `
 <!DOCTYPE html>
 <html lang="de">
@@ -129,6 +141,7 @@ function buildFollowUpEmail(reviewUrl: string): string {
                   mamahafen.manus.space
                 </a>
               </p>
+              ${legalMailFooterHtml(optOutUrl)}
             </td>
           </tr>
 
@@ -142,13 +155,44 @@ function buildFollowUpEmail(reviewUrl: string): string {
 }
 
 /**
+ * Optionaler Schutz für die Cron-Route: Ist CRON_SECRET gesetzt, muss der Aufruf
+ * den Header `x-cron-secret` (oder `Authorization: Bearer …`) mitschicken.
+ * Die Route ist ohnehin idempotent (jede Mail geht nur einmal raus) und gibt
+ * keine personenbezogenen Daten zurück.
+ */
+export function isCronAuthorized(req: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return true;
+  const header = req.get("x-cron-secret") ?? req.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const a = Buffer.from(header);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Löscht Daten, deren Aufbewahrungsfrist abgelaufen ist. */
+export async function purgeExpiredData(db: NonNullable<Awaited<ReturnType<typeof getDb>>>) {
+  const day = 24 * 60 * 60 * 1000;
+  const videoCutoff = new Date(Date.now() - VIDEO_EVENT_RETENTION_DAYS * day);
+  const questionCutoff = new Date(Date.now() - COMMUNITY_QUESTION_RETENTION_DAYS * day);
+  await db.delete(videoEvents).where(lt(videoEvents.createdAt, videoCutoff));
+  await db.delete(communityQuestions).where(lt(communityQuestions.createdAt, questionCutoff));
+}
+
+/**
  * Handler für den täglichen Heartbeat-Cron.
  * Sendet Follow-up-E-Mails an Käuferinnen, die vor 14+ Tagen gekauft haben
- * und noch keine Bewertungsanfrage erhalten haben.
+ * und noch keine Bewertungsanfrage erhalten haben. Nach dem Versand wird die
+ * E-Mail-Adresse aus dem Eintrag entfernt (nur der Zähler bleibt).
+ * Danach werden abgelaufene Daten gelöscht.
  */
-async function handleReviewFollowUp(_req: Request, res: Response) {
+async function handleReviewFollowUp(req: Request, res: Response) {
+  if (!isCronAuthorized(req)) {
+    return res.status(401).json({ error: "Nicht autorisiert" });
+  }
+
   const startTime = Date.now();
-  const results: { email: string; status: "sent" | "error"; error?: string }[] = [];
+  let sent = 0;
+  let errors = 0;
 
   try {
     const db = await getDb();
@@ -156,7 +200,6 @@ async function handleReviewFollowUp(_req: Request, res: Response) {
       return res.status(500).json({ error: "DB nicht verfügbar" });
     }
 
-    // Alle Einträge holen, die vor 14+ Tagen gekauft haben und noch keine E-Mail bekommen haben
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
     const pending = await db
@@ -172,49 +215,92 @@ async function handleReviewFollowUp(_req: Request, res: Response) {
     console.log(`[ReviewFollowUp] ${pending.length} E-Mails zu senden`);
 
     for (const entry of pending) {
+      const optOutUrl = buildReviewOptOutUrl(entry.id);
       try {
         await sendEmail({
           to: entry.email,
           subject: "Wie läuft es bei euch? 🌿 – Dein Mama-Hafen-Feedback",
-          html: buildFollowUpEmail(REVIEW_URL),
-          text: `Hallo!\n\nEs sind jetzt zwei Wochen vergangen, seit du den Mama-Hafen-Kurs gestartet hast.\n\nIch würde mich sehr freuen, wenn du kurz dein Feedback teilst:\n${REVIEW_URL}\n\nDas dauert nur 2 Minuten!\n\nHerzliche Grüße,\nDarleen (Mamaleen)\n\nBei Fragen: info@darvismedia.de`,
+          html: buildFollowUpEmail(REVIEW_URL, optOutUrl),
+          text:
+            `Hallo!\n\nEs sind jetzt zwei Wochen vergangen, seit du den Mama-Hafen-Kurs gestartet hast.\n\nIch würde mich sehr freuen, wenn du kurz dein Feedback teilst:\n${REVIEW_URL}\n\nDas dauert nur 2 Minuten!\n\nHerzliche Grüße,\nDarleen (Mamaleen)\n\nBei Fragen: info@darvismedia.de` +
+            legalMailFooterText(optOutUrl),
         });
 
-        // Als gesendet markieren
-        const { eq } = await import("drizzle-orm");
+        // Als gesendet markieren und die E-Mail-Adresse entfernen (Datensparsamkeit).
         await db
           .update(reviewFollowUps)
-          .set({ followUpSentAt: new Date() })
+          .set({ followUpSentAt: new Date(), email: `gesendet-${entry.id}@anonymisiert.invalid` })
           .where(eq(reviewFollowUps.id, entry.id));
 
-        results.push({ email: entry.email, status: "sent" });
-        console.log(`[ReviewFollowUp] E-Mail gesendet an: ${entry.email}`);
+        sent++;
+        console.log(`[ReviewFollowUp] E-Mail gesendet (Eintrag ${entry.id})`);
       } catch (emailErr) {
-        const errMsg = emailErr instanceof Error ? emailErr.message : String(emailErr);
-        results.push({ email: entry.email, status: "error", error: errMsg });
-        console.error(`[ReviewFollowUp] Fehler bei ${entry.email}:`, emailErr);
+        errors++;
+        console.error(`[ReviewFollowUp] Fehler bei Eintrag ${entry.id}:`, emailErr);
       }
     }
 
-    const duration = Date.now() - startTime;
+    try {
+      await purgeExpiredData(db);
+    } catch (purgeErr) {
+      console.error("[ReviewFollowUp] Löschen abgelaufener Daten fehlgeschlagen:", purgeErr);
+    }
+
     return res.json({
       ok: true,
       processed: pending.length,
-      sent: results.filter(r => r.status === "sent").length,
-      errors: results.filter(r => r.status === "error").length,
-      duration,
-      results,
+      sent,
+      errors,
+      duration: Date.now() - startTime,
     });
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
     console.error("[ReviewFollowUp] Kritischer Fehler:", err);
     return res.status(500).json({
-      error: errMsg,
+      error: "Interner Fehler",
       timestamp: new Date().toISOString(),
     });
   }
 }
 
+function optOutPage(title: string, message: string): string {
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex"/><title>${title}</title></head>
+<body style="margin:0;background:#f5f0e8;font-family:Arial,sans-serif;color:#1a2e2a;">
+<div style="max-width:520px;margin:12vh auto;background:#fff;border-radius:16px;padding:36px 32px;text-align:center;">
+<p style="font-size:32px;margin:0 0 8px;">⚓</p><h1 style="font-family:Georgia,serif;font-size:24px;margin:0 0 12px;">${title}</h1>
+<p style="font-size:16px;line-height:1.6;color:#4a5568;margin:0 0 20px;">${message}</p>
+<a href="${SITE_URL}" style="color:#2a7c6f;">Zur Startseite</a> · <a href="${SITE_URL}/datenschutz" style="color:#2a7c6f;">Datenschutz</a>
+</div></body></html>`;
+}
+
+/** Abmeldung von der Bewertungsanfrage über den signierten Link aus der Mail. */
+async function handleReviewOptOut(req: Request, res: Response) {
+  const id = Number(req.query.id);
+  const signature = typeof req.query.s === "string" ? req.query.s : "";
+  res.set("Cache-Control", "no-store");
+  if (!Number.isInteger(id) || id <= 0 || !verifyOptOutSignature(id, signature)) {
+    return res
+      .status(400)
+      .type("html")
+      .send(optOutPage("Link ungültig", "Dieser Abmeldelink ist ungültig. Schreib uns einfach an info@darvismedia.de, dann tragen wir dich aus."));
+  }
+  try {
+    const db = await getDb();
+    if (!db) throw new Error("DB nicht verfügbar");
+    // Noch nicht versendete Anfrage löschen; bereits versendete sind ohnehin anonymisiert.
+    await db.delete(reviewFollowUps).where(and(eq(reviewFollowUps.id, id), isNull(reviewFollowUps.followUpSentAt)));
+    return res
+      .type("html")
+      .send(optOutPage("Du bist abgemeldet", "Wir schicken dir keine Feedback-Anfrage mehr. Dein Kurszugang bleibt natürlich bestehen."));
+  } catch (err) {
+    console.error("[ReviewOptOut] Fehler:", err);
+    return res
+      .status(500)
+      .type("html")
+      .send(optOutPage("Das hat nicht geklappt", "Bitte versuch es später noch einmal oder schreib uns an info@darvismedia.de."));
+  }
+}
+
 export function registerReviewFollowUpRoute(app: Express) {
   app.post("/api/scheduled/review-followup", handleReviewFollowUp);
+  app.get("/api/review-optout", handleReviewOptOut);
 }

@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+// "/pure": Stripe.js wird erst geladen, wenn loadStripe() aufgerufen wird,
+// also beim Öffnen des Checkouts und nicht schon beim Seitenaufruf.
+import { loadStripe } from "@stripe/stripe-js/pure";
+import type { Stripe } from "@stripe/stripe-js";
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string);
+let stripePromise: Promise<Stripe | null> | null = null;
+function getStripe() {
+  if (!stripePromise) {
+    stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string);
+  }
+  return stripePromise;
+}
 
 interface StripeCheckoutModalProps {
   clientSecret: string;
@@ -82,7 +91,7 @@ export function StripeCheckoutModal({ clientSecret, onClose }: StripeCheckoutMod
 
         {/* Stripe Embedded Checkout */}
         <EmbeddedCheckoutProvider
-          stripe={stripePromise}
+          stripe={getStripe()}
           options={{ clientSecret }}
         >
           <EmbeddedCheckout />

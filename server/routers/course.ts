@@ -24,6 +24,7 @@ import {
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { ENV } from "../_core/env";
 import { sendEmail } from "../email";
+import { SITE_URL, legalMailFooterText } from "../legal";
 
 const MAGIC_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 Minuten
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 Tage
@@ -49,8 +50,9 @@ async function sendLoginEmail(to: string, magicToken: string) {
   <p>Tippe auf den Button, um dich anzumelden. Der Link ist 15 Minuten gültig und funktioniert nur einmal.</p>
   <p><a href="${escapeHtml(link)}" style="display:inline-block;background:#2a7f7f;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Jetzt anmelden</a></p>
   <p style="font-size:13px;color:#777">Wenn du das nicht warst, kannst du diese Mail ignorieren.</p>
+  <p style="font-size:12px;color:#999">DARVISmedia · Elvis Besmann · Endingerstraße 19 · 77694 Kehl<br/><a href="${SITE_URL}/impressum" style="color:#999">Impressum</a> · <a href="${SITE_URL}/datenschutz" style="color:#999">Datenschutz</a></p>
 </div>`,
-    text: `Anmelden im Mama-Hafen\n\nÖffne diesen Link, um dich anzumelden (15 Minuten gültig, nur einmal nutzbar):\n${link}\n\nWenn du das nicht warst, kannst du diese Mail ignorieren.`,
+    text: `Anmelden im Mama-Hafen\n\nÖffne diesen Link, um dich anzumelden (15 Minuten gültig, nur einmal nutzbar):\n${link}\n\nWenn du das nicht warst, kannst du diese Mail ignorieren.` + legalMailFooterText(),
   });
 }
 

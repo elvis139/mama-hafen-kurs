@@ -10,6 +10,7 @@
 import { trpc } from "@/lib/trpc";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import LegalLinks from "@/components/LegalLinks";
 
 export default function KursLogin() {
   const [email, setEmail] = useState("");
@@ -393,6 +394,7 @@ export default function KursLogin() {
           darvismedia.de
         </a>
       </p>
+      <LegalLinks style={{ marginTop: "0.5rem" }} />
     </div>
   );
 }

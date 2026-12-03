@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { legalMailFooterHtml, legalMailFooterText } from "./legal";
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -11,7 +12,7 @@ const transporter = nodemailer.createTransport({
 /**
  * Sendet eine Willkommens-E-Mail nach dem Kauf des Mama-Hafen-Kurses.
  */
-export async function sendWelcomeEmail(to: string, courseUrl: string): Promise<void> {
+export async function sendWelcomeEmail(to: string, courseUrl: string, optOutUrl?: string): Promise<void> {
   const html = `
 <!DOCTYPE html>
 <html lang="de">
@@ -158,6 +159,7 @@ export async function sendWelcomeEmail(to: string, courseUrl: string): Promise<v
                   mamahafen.manus.space
                 </a>
               </p>
+              ${legalMailFooterHtml(optOutUrl)}
             </td>
           </tr>
 
@@ -174,7 +176,7 @@ export async function sendWelcomeEmail(to: string, courseUrl: string): Promise<v
     to,
     subject: "🎉 Willkommen im Mama-Hafen! Dein Kurs wartet auf dich.",
     html,
-    text: `Willkommen im Mama-Hafen!\n\nDein Kurs ist jetzt freigeschaltet. Starte hier: ${courseUrl}\n\nBei Fragen: info@darvismedia.de`,
+    text: `Willkommen im Mama-Hafen!\n\nDein Kurs ist jetzt freigeschaltet. Starte hier: ${courseUrl}\n\nBei Fragen: info@darvismedia.de` + legalMailFooterText(optOutUrl),
   });
 }
 

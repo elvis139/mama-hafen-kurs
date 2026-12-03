@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import LegalLinks from "@/components/LegalLinks";
 
 export default function KaufAbbruch() {
   const [visible, setVisible] = useState(false);
@@ -298,6 +299,7 @@ export default function KaufAbbruch() {
           darvismedia.de
         </a>
       </p>
+      <LegalLinks style={{ marginTop: "0.5rem", position: "relative" }} />
     </div>
   );
 }

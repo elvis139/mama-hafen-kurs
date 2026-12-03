@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Instagram, Youtube } from "lucide-react";
 import { StripeCheckoutModal } from "@/components/StripeCheckoutModal";
+import LegalLinks from "@/components/LegalLinks";
+import { Link } from "wouter";
 
 const IMG_DARLEEN = "/manus-storage/darleen-profile-new_a8e2e5c7.webp";
 const IMG_HERO = "/manus-storage/mama-hafen-hero_b7256872.webp";
@@ -813,12 +815,16 @@ export default function LandingPageLP() {
                   <div style={{ fontSize: "0.8rem", color: "var(--muted-foreground)", textDecoration: "line-through" }}>277 €</div>
                   <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Dein Preis heute</div>
                 </div>
-                <div style={{
-                  fontFamily: "'DM Serif Display', serif",
-                  fontSize: "2.4rem",
-                  fontWeight: 700,
-                  color: "var(--teal)",
-                }}>99 €</div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{
+                    fontFamily: "'DM Serif Display', serif",
+                    fontSize: "2.4rem",
+                    fontWeight: 700,
+                    color: "var(--teal)",
+                    lineHeight: 1.1,
+                  }}>99 €</div>
+                  <div style={{ fontSize: "0.75rem", color: "var(--muted-foreground)" }}>inkl. MwSt.</div>
+                </div>
               </div>
             </div>
           </FadeUp>
@@ -875,6 +881,16 @@ export default function LandingPageLP() {
                   <div style={{ textAlign: "center", fontSize: "0.8rem", color: "var(--muted-foreground)" }}>
                     🔒 Sichere Zahlung über Stripe · Einmalzahlung, kein Abo
                   </div>
+                  <p style={{ margin: 0, textAlign: "center", fontSize: "0.75rem", lineHeight: 1.55, color: "var(--muted-foreground)" }}>
+                    Die E-Mail-Adresse, die du beim Bezahlen angibst, nutzen wir für deinen Kurszugang
+                    und deine Login-Links. Etwa 14 Tage nach dem Kauf fragen wir dich einmal, wie dir der
+                    Kurs gefällt. Dem kannst du jederzeit widersprechen, z.&nbsp;B. über den Abmeldelink in
+                    der Willkommensmail. Mehr dazu in der{" "}
+                    <Link href="/datenschutz" style={{ color: "var(--teal)", textDecoration: "underline" }}>
+                      Datenschutzerklärung
+                    </Link>
+                    .
+                  </p>
                 </div>
               </div>
             </div>
@@ -1100,10 +1116,8 @@ export default function LandingPageLP() {
             ⚓ Mama-Hafen
           </div>
           <div>© 2026 · Ein Kurs von Mamaleen</div>
-          <div style={{ marginTop: "0.5rem", display: "flex", justifyContent: "center", gap: "1.5rem" }}>
-            <a href="/impressum" style={{ color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>Impressum</a>
-            <a href="/datenschutz" style={{ color: "rgba(255,255,255,0.5)", textDecoration: "none" }}>Datenschutz</a>
-          </div>
+          <div style={{ marginTop: "0.25rem" }}>Anbieter: DARVISmedia</div>
+          <LegalLinks tone="dark" style={{ marginTop: "0.5rem" }} />
         </div>
       </footer>
 

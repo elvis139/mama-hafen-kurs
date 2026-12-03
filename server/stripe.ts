@@ -6,6 +6,7 @@ import { getDb } from "./db";
 import { notifyOwner } from "./_core/notification";
 import { sendWelcomeEmail } from "./email";
 import { courseAccess, reviewFollowUps } from "../drizzle/schema";
+import { buildReviewOptOutUrl, SITE_URL } from "./legal";
 import { eq } from "drizzle-orm";
 
 let stripeInstance: Stripe | null = null;
@@ -182,18 +183,26 @@ async function handleWebhook(req: Request, res: Response) {
         console.log(`[Stripe] Kurszugang freigeschaltet für: ${normalizedEmail} (Quelle: ${utmSource || "direkt"})`);
 
         // Review-Follow-up-Tracking: E-Mail für 14-Tage-Erinnerung speichern
+        // (Hinweis beim Kauf, Abmeldelink in Willkommens- und Bewertungsmail)
+        let optOutUrl: string | undefined;
         try {
           await db.insert(reviewFollowUps).values({
             email: normalizedEmail,
             purchasedAt: new Date(),
           }).onDuplicateKeyUpdate({ set: { purchasedAt: new Date() } });
+          const [followUp] = await db
+            .select({ id: reviewFollowUps.id })
+            .from(reviewFollowUps)
+            .where(eq(reviewFollowUps.email, normalizedEmail))
+            .limit(1);
+          if (followUp) optOutUrl = buildReviewOptOutUrl(followUp.id);
         } catch (followUpErr) {
           console.warn("[Stripe] Review-Follow-up-Tracking fehlgeschlagen:", followUpErr);
         }
 
-        // Willkommens-E-Mail an Käuferin senden
-        const courseUrl = `${session.metadata?.origin || "https://mamahafen.manus.space"}/kurs`;
-        sendWelcomeEmail(normalizedEmail, courseUrl)
+        // Willkommens-E-Mail an Käuferin senden (feste URL, nicht aus Metadaten)
+        const courseUrl = `${SITE_URL}/kurs`;
+        sendWelcomeEmail(normalizedEmail, courseUrl, optOutUrl)
           .then(() => console.log(`[Stripe] Willkommens-E-Mail gesendet an: ${normalizedEmail}`))
           .catch(e => console.warn("[Stripe] Willkommens-E-Mail fehlgeschlagen:", e));
 

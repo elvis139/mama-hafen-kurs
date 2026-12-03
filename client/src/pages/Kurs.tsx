@@ -10,6 +10,7 @@
 import { trpc } from "@/lib/trpc";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
+import LegalLinks from "@/components/LegalLinks";
 
 // Fortschritts-Schlüssel im localStorage (pro E-Mail-Adresse)
 const getProgressKey = (email: string) => `mama_hafen_progress_${email}`;
@@ -190,6 +191,7 @@ function VideoPlaceholder() {
 // ── Frage-Formular ───────────────────────────────────────────────────────────
 function QuestionForm({ sessionToken }: { sessionToken: string }) {
   const [question, setQuestion] = useState("");
+  const [consent, setConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const MAX_CHARS = 5000;
@@ -198,6 +200,7 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
     onSuccess: () => {
       setSubmitted(true);
       setQuestion("");
+      setConsent(false);
       setErrorMsg("");
     },
     onError: (err) => {
@@ -209,6 +212,10 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
     e.preventDefault();
     if (!question.trim() || question.trim().length < 10) {
       setErrorMsg("Bitte schreibe mindestens 10 Zeichen.");
+      return;
+    }
+    if (!consent) {
+      setErrorMsg("Bitte bestätige kurz das Häkchen unter dem Textfeld.");
       return;
     }
     setErrorMsg("");
@@ -310,12 +317,34 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
               <span style={{ fontSize: "0.78rem", color: "#ef4444", flex: 1, textAlign: "right" }}>{errorMsg}</span>
             )}
           </div>
+          <p style={{ fontSize: "0.75rem", color: "var(--muted-foreground)", lineHeight: 1.55, margin: "0.6rem 0 0" }}>
+            Deine Frage lesen Darleen und DARVISmedia. Ausgewählte Fragen beantwortet Darleen
+            im Community-Video – ohne deinen Namen und ohne deine E-Mail-Adresse. Bitte schreib keine
+            Namen von Kindern und keine Gesundheitsdetails hinein. Mehr in der{" "}
+            <a href="/datenschutz" target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", textDecoration: "underline" }}>
+              Datenschutzerklärung
+            </a>
+            .
+          </p>
+          <label style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start", marginTop: "0.6rem", fontSize: "0.78rem", lineHeight: 1.5, color: "var(--foreground)", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              style={{ marginTop: "0.2rem", accentColor: "var(--teal)", flexShrink: 0 }}
+            />
+            <span>
+              Ich bin einverstanden, dass Darleen und DARVISmedia meine Frage lesen und beantworten –
+              auch wenn sie Angaben zur Gesundheit enthält. Widerruf jederzeit per Mail an
+              info@darvismedia.de.
+            </span>
+          </label>
           <button
             type="submit"
-            disabled={submitQuestion.isPending || !question.trim()}
+            disabled={submitQuestion.isPending || !question.trim() || !consent}
             style={{
               marginTop: "0.75rem",
-              background: submitQuestion.isPending || !question.trim() ? "var(--muted-foreground)" : "var(--teal)",
+              background: submitQuestion.isPending || !question.trim() || !consent ? "var(--muted-foreground)" : "var(--teal)",
               color: "white",
               border: "none",
               borderRadius: 10,
@@ -323,7 +352,7 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
               fontFamily: "'DM Sans', sans-serif",
               fontWeight: 700,
               fontSize: "0.88rem",
-              cursor: submitQuestion.isPending || !question.trim() ? "not-allowed" : "pointer",
+              cursor: submitQuestion.isPending || !question.trim() || !consent ? "not-allowed" : "pointer",
               transition: "background 0.15s",
             }}
           >
@@ -845,6 +874,7 @@ export default function Kurs() {
               info@darvismedia.de
             </a>
           </p>
+          <LegalLinks tone="dark" style={{ marginTop: "0.6rem" }} />
         </div>
       </footer>
 
