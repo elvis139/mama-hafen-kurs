@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { isCronAuthorized } from "./reviewFollowUp";
 import { sendEmail } from "./email";
 import { getDb } from "./db";
 import { checkoutTestLogs } from "../drizzle/schema";
@@ -169,5 +170,8 @@ async function handleCheckoutMonitor(req: Request, res: Response) {
 }
 
 export function registerCheckoutMonitorRoute(app: Express) {
-  app.post("/api/scheduled/checkout-monitor", handleCheckoutMonitor);
+  app.post("/api/scheduled/checkout-monitor", (req, res) => {
+    if (!isCronAuthorized(req)) return res.status(401).json({ error: "Nicht autorisiert" });
+    return handleCheckoutMonitor(req, res);
+  });
 }
