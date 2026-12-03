@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from "react";
 import { Link } from "wouter";
+import LegalLinks from "@/components/LegalLinks";
 import { Instagram, Youtube } from "lucide-react";
 
 function FadeUp({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -183,8 +184,9 @@ export default function Tipps() {
       <footer style={{ background: "var(--teal)", padding: "2rem 0", textAlign: "center" }}>
         <div className="container">
           <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.82rem", margin: 0 }}>
-            © {new Date().getFullYear()} Mama-Hafen · <Link href="/impressum" style={{ color: "rgba(255,255,255,0.7)" }}>Impressum</Link> · <Link href="/datenschutz" style={{ color: "rgba(255,255,255,0.7)" }}>Datenschutz</Link>
+            © {new Date().getFullYear()} Mama-Hafen
           </p>
+          <LegalLinks tone="dark" style={{ marginTop: "0.4rem" }} />
         </div>
       </footer>
     </div>
