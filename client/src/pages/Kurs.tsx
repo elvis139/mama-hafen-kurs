@@ -191,6 +191,7 @@ function VideoPlaceholder() {
 // ── Frage-Formular ───────────────────────────────────────────────────────────
 function QuestionForm({ sessionToken }: { sessionToken: string }) {
   const [question, setQuestion] = useState("");
+  const [consent, setConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const MAX_CHARS = 5000;
@@ -199,6 +200,7 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
     onSuccess: () => {
       setSubmitted(true);
       setQuestion("");
+      setConsent(false);
       setErrorMsg("");
     },
     onError: (err) => {
@@ -210,6 +212,10 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
     e.preventDefault();
     if (!question.trim() || question.trim().length < 10) {
       setErrorMsg("Bitte schreibe mindestens 10 Zeichen.");
+      return;
+    }
+    if (!consent) {
+      setErrorMsg("Bitte bestätige kurz das Häkchen unter dem Textfeld.");
       return;
     }
     setErrorMsg("");
@@ -320,12 +326,25 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
             </a>
             .
           </p>
+          <label style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start", marginTop: "0.6rem", fontSize: "0.78rem", lineHeight: 1.5, color: "var(--foreground)", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              style={{ marginTop: "0.2rem", accentColor: "var(--teal)", flexShrink: 0 }}
+            />
+            <span>
+              Ich bin einverstanden, dass Darleen und DARVISmedia meine Frage lesen und beantworten –
+              auch wenn sie Angaben zur Gesundheit enthält. Widerruf jederzeit per Mail an
+              info@darvismedia.de.
+            </span>
+          </label>
           <button
             type="submit"
-            disabled={submitQuestion.isPending || !question.trim()}
+            disabled={submitQuestion.isPending || !question.trim() || !consent}
             style={{
               marginTop: "0.75rem",
-              background: submitQuestion.isPending || !question.trim() ? "var(--muted-foreground)" : "var(--teal)",
+              background: submitQuestion.isPending || !question.trim() || !consent ? "var(--muted-foreground)" : "var(--teal)",
               color: "white",
               border: "none",
               borderRadius: 10,
@@ -333,7 +352,7 @@ function QuestionForm({ sessionToken }: { sessionToken: string }) {
               fontFamily: "'DM Sans', sans-serif",
               fontWeight: 700,
               fontSize: "0.88rem",
-              cursor: submitQuestion.isPending || !question.trim() ? "not-allowed" : "pointer",
+              cursor: submitQuestion.isPending || !question.trim() || !consent ? "not-allowed" : "pointer",
               transition: "background 0.15s",
             }}
           >

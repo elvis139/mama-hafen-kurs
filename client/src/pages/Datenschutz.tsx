@@ -144,8 +144,7 @@ export default function Datenschutz() {
         Die Daten werden auf Servern des Anbieters in den USA und in Singapur verarbeitet. Für
         Singapur gibt es keinen Angemessenheitsbeschluss der EU-Kommission, für die USA nur für
         Unternehmen, die nach dem EU-US Data Privacy Framework zertifiziert sind. Das
-        Datenschutzniveau kann dort daher niedriger sein als in der EU. Wir nutzen für diese
-        Übermittlungen die Absicherungen, die der Anbieter bereitstellt.
+        Datenschutzniveau kann dort daher niedriger sein als in der EU.
       </P>
       {/* PRÜFEN: AVV mit Manus (inkl. Standardvertragsklauseln) fehlt noch. Nach Abschluss den Absatz anpassen: „Mit dem Anbieter haben wir einen Auftragsverarbeitungsvertrag nach Art. 28 DSGVO mit Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) geschlossen.“ */}
 
@@ -163,7 +162,6 @@ export default function Datenschutz() {
         für die Zukunft widerrufen – über „Cookie-Einstellungen“ im Seitenfuß oder direkt hier:
       </P>
       <CookieSettingsButton />
-      {/* PRÜFEN: Stimmt erst, wenn der Consent-Branch (CookieBanner, consent.ts, index.html) gemergt ist – in diesem Branch lädt index.html den GTM noch ohne Einwilligung. */}
       <H3>Technisch notwendige Speicherung</H3>
       <P>
         Einige Einträge sind nötig, damit die Seite und der Kurs funktionieren. Dafür brauchen wir
@@ -181,10 +179,9 @@ export default function Datenschutz() {
           [<C>__stripe_sid</C>, "Cookie (Stripe)", "Betrugsprävention beim Bezahlen", "30 Minuten"],
         ]}
       />
-      {/* PRÜFEN: Art der Speicherung von mama_hafen_cookie_consent (localStorage oder Cookie) mit consent.ts aus dem Consent-Branch abgleichen. */}
       <P>
-        Die Stripe-Cookies werden erst gesetzt, wenn du auf „Jetzt Kurs kaufen“ klickst und das
-        Bezahlfenster lädt.
+        Stripe wird erst geladen, wenn du den Kauf startest und sich das Bezahlfenster öffnet. Erst
+        dann werden auch die Stripe-Cookies gesetzt.
       </P>
 
       {/* 4 ─────────────────────────────────────────────────────────── */}
@@ -275,7 +272,6 @@ export default function Datenschutz() {
         Die Schriftarten dieser Website sind lokal eingebunden. Beim Laden der Seite wird keine
         Verbindung zu Google Fonts aufgebaut.
       </P>
-      {/* PRÜFEN: Stimmt erst nach Merge des Consent-Branches – index.html lädt in diesem Branch noch fonts.googleapis.com. */}
 
       {/* 6 ─────────────────────────────────────────────────────────── */}
       <H2 id="kauf">6. Kauf und Bezahlung über Stripe</H2>
@@ -335,7 +331,6 @@ export default function Datenschutz() {
         berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO); du kannst jederzeit widersprechen
         (siehe Abschnitt 16). Wir löschen diese Daten nach 12 Monaten.
       </P>
-      {/* PRÜFEN: Automatische Löschung der Video-Statistik nach 12 Monaten technisch umsetzen bzw. bestätigen. */}
 
       {/* 9 ─────────────────────────────────────────────────────────── */}
       <H2 id="videos">9. Videos (Bunny Stream)</H2>
@@ -375,13 +370,15 @@ export default function Datenschutz() {
         Abs. 3 UWG in Verbindung mit unserem berechtigten Interesse (Art. 6 Abs. 1 lit. f DSGVO).
       </P>
       <P>
-        Du kannst jederzeit widersprechen – über den Abmeldelink in jeder Mail oder per Mail an{" "}
+        Du kannst jederzeit widersprechen – über den Abmeldelink in der Willkommensmail und in der
+        Bewertungsanfrage oder per Mail an{" "}
         <Mail />. Dafür entstehen dir keine anderen als die Übermittlungskosten nach den
         Basistarifen.
       </P>
       <P>
-        Die dafür gespeicherten Daten (E-Mail-Adresse, Kaufdatum) löschen wir, sobald die Mail
-        verschickt ist oder du widersprichst.
+        Dafür speichern wir deine E-Mail-Adresse und das Kaufdatum. Sobald die Mail verschickt ist,
+        entfernen wir deine E-Mail-Adresse aus diesem Eintrag. Widersprichst du vorher, löschen wir
+        den Eintrag ganz.
       </P>
 
       {/* 12 ────────────────────────────────────────────────────────── */}
@@ -419,13 +416,14 @@ export default function Datenschutz() {
       </P>
       <P>
         <strong>Bitte schreib keine Namen von Kindern und keine Gesundheitsangaben in deine Frage.</strong>{" "}
-        Wenn du trotzdem Angaben zur Gesundheit machst, verarbeiten wir sie nur, um deine Frage zu
-        beantworten, und nur auf Grundlage deiner ausdrücklichen Einwilligung (Art. 9 Abs. 2 lit. a
-        DSGVO), die du durch das Absenden erteilst. Du kannst sie jederzeit per Mail an <Mail />{" "}
-        widerrufen.
+        Weil Fragen zur Entwicklung und zum Verhalten von Kindern trotzdem Angaben zur Gesundheit
+        enthalten können, bitten wir dich vor dem Absenden per Häkchen um deine ausdrückliche
+        Einwilligung (Art. 9 Abs. 2 lit. a DSGVO). Solche Angaben nutzen wir nur, um deine Frage zu
+        beantworten. Du kannst die Einwilligung jederzeit per Mail an <Mail /> widerrufen; dann
+        löschen wir deine Frage.
       </P>
       <P>Wir löschen die Fragen 12 Monate nach Eingang.</P>
-      {/* PRÜFEN: Automatische Löschung der Fragen nach 12 Monaten technisch umsetzen bzw. bestätigen. Ebenso: Mails im Postfach info@darvismedia.de nach 12 Monaten löschen. */}
+      {/* PRÜFEN: Die Datenbank löscht Fragen automatisch nach 12 Monaten (täglicher Cron). Die weitergeleiteten Mails im Postfach info@darvismedia.de muss Elvis selbst nach 12 Monaten löschen. */}
 
       {/* 14 ────────────────────────────────────────────────────────── */}
       <H2 id="admin">14. Admin-Bereich</H2>
@@ -441,7 +439,7 @@ export default function Datenschutz() {
         rows={[
           ["Kurszugang (E-Mail, Freischaltung, letzter Login)", "Dauerhaft, bis du die Löschung verlangst"],
           ["Video-Statistik", "12 Monate"],
-          ["Daten für die Bewertungsanfrage", "Bis die Mail verschickt ist oder du widersprichst"],
+          ["E-Mail-Adresse für die Bewertungsanfrage", "Bis die Mail verschickt ist oder du widersprichst"],
           ["Fragen an Darleen", "12 Monate nach Eingang"],
           ["Bewertungen", "Bis zu deinem Widerruf"],
           ["Rechnungs- und Buchungsdaten", "10 Jahre (gesetzliche Aufbewahrungspflicht)"],

@@ -813,7 +813,7 @@ export default function Home() {
                     Die E-Mail-Adresse, die du beim Bezahlen angibst, nutzen wir für deinen Kurszugang
                     und deine Login-Links. Etwa 14 Tage nach dem Kauf fragen wir dich einmal, wie dir der
                     Kurs gefällt. Dem kannst du jederzeit widersprechen, z.&nbsp;B. über den Abmeldelink in
-                    der Mail. Mehr dazu in der{" "}
+                    der Willkommensmail. Mehr dazu in der{" "}
                     <Link href="/datenschutz" style={{ color: "var(--teal)", textDecoration: "underline" }}>
                       Datenschutzerklärung
                     </Link>

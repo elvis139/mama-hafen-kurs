@@ -294,10 +294,10 @@ export default function KaufErfolg() {
         >
           Fragen? Schreib uns an{" "}
           <a
-            href="mailto:hallo@mama-hafen.de"
+            href="mailto:info@darvismedia.de"
             style={{ color: "var(--teal)", textDecoration: "none" }}
           >
-            hallo@mama-hafen.de
+            info@darvismedia.de
           </a>
         </p>
       </div>
