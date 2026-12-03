@@ -2,8 +2,9 @@
  * Mama-Hafen Kurs-Login – Magic-Link-Seite
  * Design: Coastal Calm – DM Serif Display + DM Sans, Teal + Sand + Coral
  *
- * Test-Modus: Das Magic-Token wird direkt angezeigt, damit man ohne E-Mail testen kann.
- * Später: Token per E-Mail versenden und nur Bestätigungsmeldung zeigen.
+ * Ablauf: E-Mail eingeben → der Server schickt einen Login-Link (…/kurs/login?token=…)
+ * per Mail → beim Öffnen des Links wird das Token hier gegen eine Sitzung getauscht.
+ * Das Token kommt nie in der API-Antwort zurück.
  */
 
 import { trpc } from "@/lib/trpc";
@@ -13,21 +14,11 @@ import { useLocation } from "wouter";
 export default function KursLogin() {
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"input" | "sent" | "verifying" | "error">("input");
-  const [testToken, setTestToken] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [, navigate] = useLocation();
 
-  // Beim Laden: prüfen ob bereits ein Session-Token im localStorage vorhanden ist
-  useEffect(() => {
-    const sessionToken = localStorage.getItem("mama_hafen_session");
-    if (sessionToken) {
-      navigate("/kurs");
-    }
-  }, [navigate]);
-
   const requestAccess = trpc.course.requestAccess.useMutation({
-    onSuccess: (data) => {
-      setTestToken(data.testModeToken ?? null);
+    onSuccess: () => {
       setStep("sent");
     },
     onError: (err) => {
@@ -47,16 +38,27 @@ export default function KursLogin() {
     },
   });
 
+  // Beim Laden: Login-Link aus der Mail einlösen, sonst bestehende Sitzung nutzen
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    if (token) {
+      // Token sofort aus der Adresszeile entfernen (Verlauf, Weitergabe)
+      window.history.replaceState(null, "", window.location.pathname);
+      setStep("verifying");
+      verifyToken.mutate({ token });
+      return;
+    }
+    if (localStorage.getItem("mama_hafen_session")) {
+      navigate("/kurs");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     requestAccess.mutate({ email: email.trim() });
-  };
-
-  const handleTestLogin = () => {
-    if (!testToken) return;
-    setStep("verifying");
-    verifyToken.mutate({ token: testToken });
   };
 
   return (
@@ -117,7 +119,7 @@ export default function KursLogin() {
                 Zum Kurs anmelden
               </h1>
               <p style={{ color: "var(--muted-foreground)", fontSize: "0.92rem", lineHeight: 1.6 }}>
-                Gib deine E-Mail-Adresse ein – du erhältst sofort Zugang zum Kurs.
+                Gib die E-Mail-Adresse ein, mit der du den Kurs gekauft hast. Wir schicken dir einen Login-Link.
               </p>
             </div>
 
@@ -197,7 +199,7 @@ export default function KursLogin() {
 
         {step === "sent" && (
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: "2.5rem", marginBottom: "0.8rem" }}>✅</div>
+            <div style={{ fontSize: "2.5rem", marginBottom: "0.8rem" }}>📬</div>
             <h2
               style={{
                 fontFamily: "'DM Serif Display', serif",
@@ -206,62 +208,15 @@ export default function KursLogin() {
                 color: "var(--foreground)",
               }}
             >
-              Zugang bereit!
+              Schau in dein Postfach
             </h2>
             <p style={{ color: "var(--muted-foreground)", fontSize: "0.92rem", lineHeight: 1.6, marginBottom: "1.5rem" }}>
-              Im Test-Modus wird der Zugang direkt gewährt. Klicke unten, um den Kurs zu starten.
+              Wir haben dir einen Login-Link an <strong>{email}</strong> geschickt. Er ist 15 Minuten gültig.
+              Falls nichts ankommt, schau bitte auch im Spam-Ordner nach.
             </p>
 
-            {/* Test-Modus: Direkter Login-Button */}
-            {testToken && (
-              <div
-                style={{
-                  background: "var(--sand)",
-                  borderRadius: 12,
-                  padding: "1rem",
-                  marginBottom: "1.2rem",
-                  border: "1px dashed var(--teal)",
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: "0.78rem",
-                    fontWeight: 700,
-                    color: "var(--teal)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    marginBottom: "0.5rem",
-                  }}
-                >
-                  🧪 Test-Modus aktiv
-                </p>
-                <p style={{ fontSize: "0.82rem", color: "var(--muted-foreground)", marginBottom: "0.8rem", lineHeight: 1.5 }}>
-                  Später wird ein Link an <strong>{email}</strong> gesendet.
-                  Im Test-Modus kannst du direkt einloggen:
-                </p>
-                <button
-                  onClick={handleTestLogin}
-                  disabled={verifyToken.isPending}
-                  style={{
-                    width: "100%",
-                    background: "var(--coral)",
-                    color: "white",
-                    border: "none",
-                    borderRadius: 10,
-                    padding: "0.8rem",
-                    fontFamily: "'DM Sans', sans-serif",
-                    fontWeight: 800,
-                    fontSize: "0.95rem",
-                    cursor: verifyToken.isPending ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {verifyToken.isPending ? "Wird eingeloggt…" : "🎬 Jetzt Kurs starten"}
-                </button>
-              </div>
-            )}
-
             <button
-              onClick={() => { setStep("input"); setTestToken(null); }}
+              onClick={() => setStep("input")}
               style={{
                 background: "none",
                 border: "none",
